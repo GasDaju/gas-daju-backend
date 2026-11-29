@@ -1,3 +1,4 @@
+from django.shortcuts import get_object_or_404
 from rest_framework import generics
 from rest_framework.permissions import IsAuthenticated
 from accounts.permissions import IsDealer, IsCustomer
@@ -30,7 +31,10 @@ class DealerProfileView(generics.RetrieveUpdateAPIView):
     permission_classes = [IsAuthenticated, IsDealer]
 
     def get_object(self):
-        return DealerProfile.objects.get(user= self.request.user)
+        return get_object_or_404(
+            DealerProfile,
+            user=self.request.user
+        )
 
 class DealerListView(generics.ListAPIView):
     serializer_class= DealerListSerializer
