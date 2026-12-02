@@ -29,3 +29,18 @@ class DealerProfile(models.Model):
         return self.shop_name
 
 # Create your models here.
+class DealerProfileImage(models.Model):
+    dealer = models.OneToOneField(
+        DealerProfile,
+        on_delete=models.CASCADE,
+        related_name='profile_image'
+    )
+
+    image = models.ImageField(
+        upload_to='dealer_profiles/'
+    )
+
+    uploaded_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.dealer.shop_name} Profile Picture"

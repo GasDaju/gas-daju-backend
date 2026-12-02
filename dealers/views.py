@@ -1,3 +1,15 @@
+from rest_framework.views import APIView
+from rest_framework.parsers import MultiPartParser, FormParser
+from rest_framework.response import Response
+from rest_framework import status
+
+from .models import DealerProfile, DealerProfileImage
+from .serializers import (
+    DealerProfileSerializer,
+    DealerListSerializer,
+    DealerProfileImageSerializer,
+)
+
 from django.shortcuts import get_object_or_404
 from rest_framework import generics
 from rest_framework.permissions import IsAuthenticated
@@ -112,3 +124,62 @@ class DealerProfileCreateView(generics.CreateAPIView):
         serializer.save(user = self.request.user)
         
 # Create your views here.
+class DealerProfileImageView(APIView):
+    permission_classes = [IsAuthenticated, IsDealer]
+    parser_classes = [MultiPartParser, FormParser]
+
+    def get(self, request):
+        dealer = get_object_or_404(
+            DealerProfile,
+            user=request.user
+        )
+
+        try:
+            profile_image = DealerProfileImage.objects.get(
+                dealer=dealer
+            )
+        except DealerProfileImage.DoesNotExist:
+            return Response(
+                {
+                    "image": None,
+                    "message": "No profile picture uploaded"
+                },
+                status=status.HTTP_200_OK
+            )
+
+        serializer = DealerProfileImageSerializer(profile_image)
+        return Response(serializer.data)
+
+    def post(self, request):
+        dealer = get_object_or_404(
+            DealerProfile,
+            user=request.user
+        )
+
+        image = request.FILES.get('image')
+
+        if not image:
+            return Response(
+                {"error": "Please select an image"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        profile_image, created = (
+            DealerProfileImage.objects.get_or_create(
+                dealer=dealer
+            )
+        )
+
+        profile_image.image = image
+        profile_image.save()
+
+        serializer = DealerProfileImageSerializer(profile_image)
+
+        return Response(
+            serializer.data,
+            status=(
+                status.HTTP_201_CREATED
+                if created
+                else status.HTTP_200_OK
+            )
+        )

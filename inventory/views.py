@@ -10,7 +10,9 @@ class InventoryListCreateView(generics.ListCreateAPIView):
     permission_classes = [IsAuthenticated, IsDealer]
 
     def get_queryset(self):
-        return Inventory.objects.filter(dealer__user=self.request.user)
+        return Inventory.objects.filter(
+            dealer__user=self.request.user
+        ).select_related('cylinder_details')
 
     def perform_create(self, serializer):
         serializer.save(dealer=self.request.user.dealer_profile)
@@ -21,14 +23,17 @@ class InventoryDetailView(generics.RetrieveUpdateDestroyAPIView):
     permission_classes = [IsAuthenticated, IsDealer]
 
     def get_queryset(self):
-        return Inventory.objects.filter(dealer__user=self.request.user)
+        return Inventory.objects.filter(
+            dealer__user=self.request.user
+        ).select_related('cylinder_details')
+
 
 class CustomerInventoryListView(generics.ListAPIView):
     serializer_class = InventorySerializer
-    permission_classes= [IsAuthenticated, IsCustomer]
+    permission_classes = [IsAuthenticated, IsCustomer]
 
     def get_queryset(self):
         return Inventory.objects.filter(
-            is_available = True,
-            available_quantity__gt= 0
-        )
+            is_available=True,
+            available_quantity__gt=0
+        ).select_related('cylinder_details')
