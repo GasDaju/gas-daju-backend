@@ -1,3 +1,4 @@
+
 from rest_framework import serializers
 from .models import Inventory, CylinderDetails
 
@@ -9,6 +10,13 @@ class InventorySerializer(serializers.ModelSerializer):
         model = Inventory
         fields = '__all__'
         read_only_fields = ['dealer', 'created_at', 'updated_at']
+
+    def validate_price(self, value):
+        if value < 0:
+            raise serializers.ValidationError(
+                "Price cannot be negative."
+            )
+        return value
 
     def to_representation(self, instance):
         data = super().to_representation(instance)

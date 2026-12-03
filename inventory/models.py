@@ -24,6 +24,11 @@ class Inventory(models.Model):
     )
 
     available_quantity = models.PositiveIntegerField(default=0)
+    price = models.DecimalField(
+    max_digits=10,
+    decimal_places=2,
+    default=0
+)
 
     is_available = models.BooleanField(default=True)
 

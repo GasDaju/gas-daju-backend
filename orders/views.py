@@ -1,27 +1,37 @@
+
 from rest_framework import generics
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.exceptions import ValidationError
 
 from accounts.permissions import IsCustomer, IsDealer
 from .models import Order
-from .serializers import OrderSerializer, DealerOrderStatusSerializer
+from .serializers import (
+    OrderSerializer,
+    DealerOrderStatusSerializer
+)
 
 
 class CustomerOrderListCreateView(generics.ListCreateAPIView):
-    serializer_class= OrderSerializer
-    permission_classes= [IsAuthenticated, IsCustomer]
+    serializer_class = OrderSerializer
+    permission_classes = [IsAuthenticated, IsCustomer]
 
     def get_queryset(self):
         return Order.objects.filter(
-            customer= self.request.user
+            customer=self.request.user
+        ).select_related(
+            'customer',
+            'inventory',
+            'inventory__cylinder_details'
         )
 
     def perform_create(self, serializer):
-        inventory= serializer.validated_data['inventory']
-        quantity= serializer.validated_data['quantity']
+        inventory = serializer.validated_data['inventory']
+        quantity = serializer.validated_data['quantity']
 
-        if not inventory.is_available or inventory.available_quantity <=0:
-            raise ValidationError("This inventory is currently unavailable.")
+        if not inventory.is_available or inventory.available_quantity <= 0:
+            raise ValidationError(
+                "This inventory is currently unavailable."
+            )
 
         if quantity > inventory.available_quantity:
             raise ValidationError(
@@ -29,19 +39,24 @@ class CustomerOrderListCreateView(generics.ListCreateAPIView):
             )
 
         serializer.save(
-            customer= self.request.user,
-            dealer= inventory.dealer
+            customer=self.request.user,
+            dealer=inventory.dealer
         )
 
+
 class DealerOrderListView(generics.ListAPIView):
-    serializer_class= OrderSerializer
-    permission_classes= [IsAuthenticated, IsDealer]
+    serializer_class = OrderSerializer
+    permission_classes = [IsAuthenticated, IsDealer]
 
     def get_queryset(self):
         return Order.objects.filter(
-            dealer__user= self.request.user
-        )
-    
+            dealer__user=self.request.user
+        ).select_related(
+            'customer',
+            'inventory',
+            'inventory__cylinder_details'
+        ).order_by('-created_at')
+
 
 class DealerOrderStatusUpdateView(generics.UpdateAPIView):
     serializer_class = DealerOrderStatusSerializer
