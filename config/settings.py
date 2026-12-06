@@ -2,6 +2,8 @@
 import os
 from pathlib import Path
 from dotenv import load_dotenv
+from urllib.parse import urlparse, parse_qs, unquote
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -14,9 +16,14 @@ SECRET_KEY = os.getenv(
     'django-insecure-local-development-only-key'
 )
 
-DEBUG = os.getenv('DEBUG', 'True') == 'True'
+DEBUG = os.getenv('DEBUG', 'False').lower() == 'true'
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [
+    '10.0.2.2',
+    'localhost',
+    '127.0.0.1',
+    'gas-daju-backend.onrender.com',
+]
 
 
 # Installed applications
@@ -79,14 +86,39 @@ TEMPLATES = [
 WSGI_APPLICATION = 'config.wsgi.application'
 
 
-# Database
-# Keep SQLite temporarily while we complete the merge.
-# We will configure Nile PostgreSQL after verifying its credentials.
+# Database - Nile PostgreSQL
+DATABASE_URL = os.getenv('DATABASE_URL')
+
+if not DATABASE_URL:
+    raise ImproperlyConfigured(
+        "DATABASE_URL is missing from environment variables"
+    )
+
+db_url = urlparse(DATABASE_URL)
+
+if db_url.scheme not in ('postgres', 'postgresql'):
+    raise ImproperlyConfigured("Invalid PostgreSQL database URL")
+
+query_params = parse_qs(db_url.query)
+
+sslmode = query_params.get(
+    'sslmode',
+    [os.getenv('DB_SSLMODE', 'require')]
+)[0]
 
 DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': unquote(db_url.path.lstrip('/')),
+        'USER': unquote(db_url.username or ''),
+        'PASSWORD': unquote(db_url.password or ''),
+        'HOST': db_url.hostname,
+        'PORT': db_url.port or 5432,
+        'OPTIONS': {
+            'sslmode': sslmode,
+            'connect_timeout': 10,
+        },
+        'CONN_MAX_AGE': 0,
     }
 }
 

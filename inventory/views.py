@@ -1,6 +1,6 @@
 from rest_framework import generics
 from rest_framework.permissions import IsAuthenticated
-from accounts.permissions import IsDealer, IsCustomer
+from accounts.permissions import IsDealer, IsCustomerOrBusiness
 from .models import Inventory
 from .serializers import InventorySerializer
 
@@ -25,10 +25,10 @@ class InventoryDetailView(generics.RetrieveUpdateDestroyAPIView):
 
 class CustomerInventoryListView(generics.ListAPIView):
     serializer_class = InventorySerializer
-    permission_classes= [IsAuthenticated, IsCustomer]
+    permission_classes = [IsAuthenticated, IsCustomerOrBusiness]
 
     def get_queryset(self):
         return Inventory.objects.filter(
-            is_available = True,
-            available_quantity__gt= 0
+            is_available=True,
+            available_quantity__gt=0
         )

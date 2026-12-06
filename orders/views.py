@@ -1,15 +1,14 @@
 from rest_framework import generics
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.exceptions import ValidationError
-
-from accounts.permissions import IsCustomer, IsDealer
+from accounts.permissions import IsCustomerOrBusiness, IsDealer
 from .models import Order
 from .serializers import OrderSerializer, DealerOrderStatusSerializer
 
 
 class CustomerOrderListCreateView(generics.ListCreateAPIView):
     serializer_class= OrderSerializer
-    permission_classes= [IsAuthenticated, IsCustomer]
+    permission_classes= [IsAuthenticated, IsCustomerOrBusiness]
 
     def get_queryset(self):
         return Order.objects.filter(
