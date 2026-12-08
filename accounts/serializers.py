@@ -16,6 +16,7 @@ class RegisterSerializer(serializers.ModelSerializer):
         model = User
         fields = [
             'full_name',
+            'business_name',
             'username',
             'email',
             'phone_number',
@@ -26,6 +27,7 @@ class RegisterSerializer(serializers.ModelSerializer):
         extra_kwargs = {
             'username': {'required': False},
             'full_name': {'required': True},
+            'business_name': {'required': False},
             'location': {'required': True},
         }
 
@@ -42,6 +44,7 @@ class RegisterSerializer(serializers.ModelSerializer):
             password=validated_data['password'],
             role=validated_data['role'],
             full_name=validated_data['full_name'],
+            business_name=validated_data.get('business_name'),
             location=validated_data['location']
         )
 

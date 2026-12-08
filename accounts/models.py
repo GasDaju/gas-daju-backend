@@ -29,6 +29,12 @@ class User(AbstractUser):
         null=True
     )
 
+    business_name = models.CharField(
+        max_length=255,
+        blank=True,
+        null=True
+    )
+
     location = models.CharField(
         max_length=255,
         blank=True,

@@ -1,6 +1,8 @@
+
 from rest_framework import generics
 from rest_framework.permissions import IsAuthenticated
-from accounts.permissions import IsDealer, IsCustomer
+
+from accounts.permissions import IsDealer, IsCustomerOrBusiness
 from .models import Inventory
 from .serializers import InventorySerializer
 
@@ -15,7 +17,9 @@ class InventoryListCreateView(generics.ListCreateAPIView):
         ).select_related('cylinder_details')
 
     def perform_create(self, serializer):
-        serializer.save(dealer=self.request.user.dealer_profile)
+        serializer.save(
+            dealer=self.request.user.dealer_profile
+        )
 
 
 class InventoryDetailView(generics.RetrieveUpdateDestroyAPIView):
@@ -30,7 +34,7 @@ class InventoryDetailView(generics.RetrieveUpdateDestroyAPIView):
 
 class CustomerInventoryListView(generics.ListAPIView):
     serializer_class = InventorySerializer
-    permission_classes = [IsAuthenticated, IsCustomer]
+    permission_classes = [IsAuthenticated, IsCustomerOrBusiness]
 
     def get_queryset(self):
         return Inventory.objects.filter(

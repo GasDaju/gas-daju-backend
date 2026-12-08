@@ -13,7 +13,7 @@ from .serializers import (
 from django.shortcuts import get_object_or_404
 from rest_framework import generics
 from rest_framework.permissions import IsAuthenticated
-from accounts.permissions import IsDealer, IsCustomer
+from accounts.permissions import IsDealer, IsCustomer, IsCustomerOrBusiness
 from .models import DealerProfile
 from .serializers import DealerProfileSerializer, DealerListSerializer
 from math import radians, sin, cos, sqrt, atan2
@@ -50,7 +50,7 @@ class DealerProfileView(generics.RetrieveUpdateAPIView):
 
 class DealerListView(generics.ListAPIView):
     serializer_class= DealerListSerializer
-    permission_classes= [IsAuthenticated, IsCustomer]
+    permission_classes= [IsAuthenticated, IsCustomerOrBusiness]
 
     def get_queryset(self):
         queryset= DealerProfile.objects.all()
