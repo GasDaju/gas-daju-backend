@@ -1,5 +1,6 @@
 from django.urls import path
 from .views import (
+    CustomerOrderCancelView,
     CustomerOrderListCreateView,
     DealerOrderListView,
     DealerOrderStatusUpdateView
@@ -12,5 +13,10 @@ urlpatterns = [
          DealerOrderStatusUpdateView.as_view(),
          name= 'dealer-order-status-updtae'
         ),
+    path(
+    '<int:pk>/cancel/',
+    CustomerOrderCancelView.as_view(),
+    name='customer-order-cancel'
+    ),
 
 ]

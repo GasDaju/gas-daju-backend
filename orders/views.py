@@ -2,6 +2,10 @@
 from rest_framework import generics
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.exceptions import ValidationError
+from rest_framework.response import Response
+from rest_framework import status
+from django.shortcuts import get_object_or_404
+from django.db import transaction
 
 from accounts.permissions import IsCustomerOrBusiness, IsDealer
 from .models import Order
@@ -9,6 +13,7 @@ from .serializers import (
     OrderSerializer,
     DealerOrderStatusSerializer
 )
+
 
 class CustomerOrderListCreateView(generics.ListCreateAPIView):
     serializer_class = OrderSerializer
@@ -42,6 +47,37 @@ class CustomerOrderListCreateView(generics.ListCreateAPIView):
             dealer=inventory.dealer
         )
 
+
+class CustomerOrderCancelView(generics.GenericAPIView):
+    serializer_class = OrderSerializer
+    permission_classes = [IsAuthenticated, IsCustomerOrBusiness]
+
+    def post(self, request, pk):
+        with transaction.atomic():
+            order = get_object_or_404(
+                Order.objects.select_for_update().filter(
+                    customer=request.user
+                ),
+                pk=pk
+            )
+
+            if order.status != Order.Status.PENDING:
+                raise ValidationError(
+                    "Only pending orders can be cancelled."
+                )
+
+            order.status = Order.Status.CANCELLED
+            order.save(update_fields=['status'])
+
+        return Response(
+            OrderSerializer(
+                order,
+                context=self.get_serializer_context()
+            ).data,
+            status=status.HTTP_200_OK
+        )
+
+
 class DealerOrderListView(generics.ListAPIView):
     serializer_class = OrderSerializer
     permission_classes = [IsAuthenticated, IsDealer]
@@ -54,6 +90,7 @@ class DealerOrderListView(generics.ListAPIView):
             'inventory',
             'inventory__cylinder_details'
         ).order_by('-created_at')
+
 
 class DealerOrderStatusUpdateView(generics.UpdateAPIView):
     serializer_class = DealerOrderStatusSerializer
